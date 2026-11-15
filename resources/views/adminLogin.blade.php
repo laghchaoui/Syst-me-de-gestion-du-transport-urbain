@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Connexion - CasaMobilité</title>
+    <title>Connexion - CasaTransport</title>
     
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -104,7 +104,7 @@ body {
                             <i class="fa-solid fa-bus-simple"></i>
                         </div>
                         <h2 class="h4 fw-bold mb-1">Connexion</h2>
-                        <p class="text-muted small mb-4">Accédez à votre espace CasaMobilité</p>
+                        <p class="text-muted small mb-4">Accédez à votre espace CasaTransport</p>
                     </div>
 
                     <!-- Formulaire de Connexion -->
@@ -128,12 +128,11 @@ body {
                                 <input type="checkbox" class="form-check-input" id="remember">
                                 <label class="form-check-label text-muted" for="remember">Se souvenir de moi</label>
                             </div>
-                            <a href="#" class="text-decoration-none text-navy fw-semibold">Mot de passe oublié ?</a>
                         </div>
 
-                        <button type="submit" class="btn btn-navy w-100 mb-3">
+                        <a href="{{route('admin')}}" class="btn btn-navy w-100 mb-3">
                             Se connecter
-                        </button>
+                        </a>
 
                         <div class="text-center">
                             <a href="{{url('/')}}" class="text-decoration-none small text-muted">

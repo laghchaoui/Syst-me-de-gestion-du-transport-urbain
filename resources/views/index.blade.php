@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CasaMobilité - Transport Urbain à Casablanca</title>
+    <title>CasaTransport - Transport Urbain à Casablanca</title>
     
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -84,7 +84,7 @@ footer {
     <nav class="navbar navbar-expand-lg sticky-top shadow-sm">
         <div class="container">
             <a class="navbar-brand fw-bold" href="#">
-                <i class="fa-solid fa-bus-simple me-2"></i>CasaMobilité
+                <i class="fa-solid fa-bus-simple me-2"></i>CasaTransport
             </a>
             <button class="navbar-toggler border-0 text-white" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
@@ -152,7 +152,7 @@ footer {
         <div class="container text-center text-md-start">
             <div class="row g-4">
                 <div class="col-md-6">
-                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-bus-simple me-2"></i>CasaMobilité</h5>
+                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-bus-simple me-2"></i>CasaTransport</h5>
                     <p class="text-white-50 small">Système de gestion et d'optimisation du transport urbain à Casablanca. Une solution moderne pour faciliter la mobilité des citoyens.</p>
                 </div>
                 <div class="col-md-3">
@@ -170,7 +170,7 @@ footer {
             </div>
             <hr class="border-secondary my-4">
             <div class="text-center text-white-50 small">
-                &copy; 2026 CasaMobilité. Tous droits réservés.
+                &copy; 2026 CasaTransport. Tous droits réservés.
             </div>
         </div>
     </footer>
