@@ -130,7 +130,7 @@ body {
                             </div>
                         </div>
 
-                        <a href="{{route('admin')}}" class="btn btn-navy w-100 mb-3">
+                        <a href="{{route('responsableTransport')}}" class="btn btn-navy w-100 mb-3">
                             Se connecter
                         </a>
 

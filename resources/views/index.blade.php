@@ -4,250 +4,757 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CasaTransport - Transport Urbain à Casablanca</title>
-    
+
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <!-- Google Fonts & FontAwesome -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <style>
         :root {
-    --black: #000000;
-    --gray-light: #f8f9fa;
-    --white: #FFFFFF;
-    --border-gray: #e2e8f0;
-}
+            --black: #000000;
+            --white: #ffffff;
+            --gray-bg: #f5f5f5;
+            --gray-hover: #efefef;
+            --gray-border: #d4d4d4;
+            --gray-text: #525252;
+            --sidebar-width: 260px;
+        }
 
-body {
-    font-family: 'Inter', sans-serif;
-    background-color: var(--gray-light);
-    color: var(--black);
-    margin: 0;
-    padding: 0;
-}
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--gray-bg);
+            color: var(--black);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
 
-.navbar {
-    background-color: var(--black);
-}
+        .app-shell {
+            display: flex;
+            min-height: 100vh;
+        }
 
-.navbar-brand, .nav-link {
-    color: var(--white) !important;
-}
+        .user-sidebar {
+            width: var(--sidebar-width);
+            min-width: var(--sidebar-width);
+            background-color: var(--white);
+            border-right: 1px solid var(--gray-border);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            padding: 1.35rem 1rem;
+            z-index: 1000;
+        }
 
-.hero-section {
-    background-color: var(--black);
-    color: var(--white);
-    padding: 4rem 1rem;
-    border-radius: 0 0 2rem 2rem;
-}
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 0.4rem 1.35rem;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid var(--gray-bg);
+        }
 
-.card-custom {
-    border: 1px solid var(--border-gray);
-    border-radius: 1rem;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-    background-color: var(--white);
-    transition: transform 0.2s ease;
-}
+        .brand-box {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background-color: var(--black);
+            color: var(--white);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.05rem;
+        }
 
-.card-custom:hover {
-    transform: translateY(-3px);
-}
+        .sidebar-section-title {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--gray-text);
+            padding: 0.75rem 0.75rem 0.35rem;
+        }
 
-#map {
-    height: 500px;
-    border-radius: 1rem;
-    z-index: 1;
-    border: 1px solid var(--border-gray);
-}
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
 
-.badge-transport {
-    font-size: 0.85rem;
-    padding: 0.4em 0.8em;
-    background-color: var(--black);
-    color: var(--white);
-    border-radius: 50rem;
-}
+        .sidebar-btn {
+            width: 100%;
+            background: transparent;
+            border: none;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0.72rem 0.9rem;
+            border-radius: 10px;
+            color: var(--gray-text);
+            text-align: left;
+            font-weight: 500;
+            font-size: 0.93rem;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            position: relative;
+        }
 
-footer {
-    background-color: var(--black);
-    color: var(--white);
-    padding: 3rem 0;
-    margin-top: 4rem;
-}
+        .sidebar-btn:hover {
+            background-color: var(--gray-hover);
+            color: var(--black);
+        }
+
+        .sidebar-btn.active {
+            background-color: var(--gray-hover);
+            color: var(--black);
+            font-weight: 700;
+        }
+
+        .sidebar-btn.active::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 8px;
+            bottom: 8px;
+            width: 4px;
+            border-radius: 0 4px 4px 0;
+            background-color: var(--black);
+        }
+
+        .sidebar-footer {
+            border-top: 1px solid var(--gray-border);
+            padding-top: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .avatar-circle {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background-color: var(--black);
+            color: var(--white);
+            font-weight: 700;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .top-header {
+            background-color: var(--white);
+            border-bottom: 1px solid var(--gray-border);
+            padding: 1rem 1.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 900;
+        }
+
+        .main-wrapper {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .user-section {
+            display: none;
+        }
+
+        .user-section.active-section {
+            display: block;
+        }
+
+        .card-bw {
+            background-color: var(--white);
+            border: 1px solid var(--gray-border);
+            border-radius: 14px;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .card-bw:hover {
+            border-color: var(--black);
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.06);
+        }
+
+        .hero-bw {
+            background-color: var(--black);
+            color: var(--white);
+            border-radius: 16px;
+            padding: 2.5rem 2rem;
+        }
+
+        .form-control,
+        .form-select {
+            background-color: var(--white);
+            color: var(--black);
+            border: 1px solid var(--gray-border);
+            border-radius: 10px;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            background-color: var(--white);
+            color: var(--black);
+            border-color: var(--black);
+            box-shadow: 0 0 0 0.15rem rgba(0, 0, 0, 0.15);
+        }
+
+        .btn-bw-dark {
+            background-color: var(--black);
+            color: var(--white);
+            border: 1px solid var(--black);
+        }
+
+        .btn-bw-dark:hover {
+            background-color: #262626;
+            color: var(--white);
+            border-color: #262626;
+        }
+
+        .btn-bw-outline {
+            background-color: var(--white);
+            color: var(--black);
+            border: 1px solid var(--black);
+        }
+
+        .btn-bw-outline:hover {
+            background-color: var(--black);
+            color: var(--white);
+        }
+
+        #map {
+            height: 480px;
+            border-radius: 14px;
+            z-index: 1;
+            border: 1px solid var(--gray-border);
+            filter: grayscale(100%);
+        }
+
+        .map-placeholder-box {
+            height: 380px;
+            border-radius: 14px;
+            border: 1px dashed var(--gray-border);
+            background-color: var(--white);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 2rem;
+            color: var(--gray-text);
+        }
+
+        .about-footer {
+            background-color: var(--black);
+            color: var(--white);
+            border-radius: 14px;
+            padding: 2rem;
+            margin-top: 2rem;
+        }
+
+        @media (max-width: 991.98px) {
+            .user-sidebar {
+                position: fixed;
+                left: -100%;
+                top: 0;
+                transition: left 0.22s ease;
+            }
+            .user-sidebar.open {
+                left: 0;
+            }
+        }
     </style>
 </head>
 <body>
-    <!-- A. Barre de navigation -->
-    <nav class="navbar navbar-expand-lg sticky-top shadow-sm">
-        <div class="container">
-            <a class="navbar-brand fw-bold" href="#">
-                <i class="fa-solid fa-bus-simple me-2"></i>CasaTransport
-            </a>
-            <button class="navbar-toggler border-0 text-white" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
-                <ul class="navbar-nav align-items-center gap-3">
-                    <li class="nav-item"><a class="nav-link" href="#">Accueil</a></li>
-                    <li class="nav-item"><a class="nav-link" href="#apropos">À propos</a></li>
-                    <li class="nav-item">
-                        <a href="#carteReseau" class="btn btn-light text-dark fw-semibold rounded-pill px-4">Consulter les lignes</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="{{route('adminLogin')}}" class="btn btn-light text-dark fw-semibold rounded-pill px-4">Admin</a>
-                    </li>
-                </ul>
+    @php
+        $normalizeTrajetPoints = function ($rawTrajet) {
+            $data = is_string($rawTrajet) ? json_decode($rawTrajet, true) : $rawTrajet;
+            if (is_string($data)) {
+                $data = json_decode($data, true);
+            }
+            if (!is_array($data)) {
+                return [];
+            }
+
+            // Support GeoJSON Feature / LineString
+            if (isset($data['type']) && $data['type'] === 'Feature' && isset($data['geometry'])) {
+                $data = $data['geometry'];
+            }
+            if (isset($data['type']) && $data['type'] === 'LineString' && isset($data['coordinates']) && is_array($data['coordinates'])) {
+                // GeoJSON coordinates are [lng, lat]
+                $pts = [];
+                foreach ($data['coordinates'] as $coord) {
+                    if (is_array($coord) && count($coord) >= 2 && is_numeric($coord[0]) && is_numeric($coord[1])) {
+                        $pts[] = [(float) $coord[1], (float) $coord[0]];
+                    }
+                }
+                return $pts;
+            }
+
+            $pts = [];
+            foreach ($data as $point) {
+                if (is_array($point) && count($point) >= 2 && is_numeric($point[0]) && is_numeric($point[1])) {
+                    $pts[] = [(float) $point[0], (float) $point[1]];
+                } elseif (is_array($point) && isset($point['lat'], $point['lng']) && is_numeric($point['lat']) && is_numeric($point['lng'])) {
+                    $pts[] = [(float) $point['lat'], (float) $point['lng']];
+                }
+            }
+            return $pts;
+        };
+
+        $validTransports = collect($transports ?? [])
+            ->filter(function ($t) use ($normalizeTrajetPoints) {
+                $typeRaw = trim((string) ($t->type ?? ''));
+                $ligneRaw = trim((string) ($t->ligne ?? ''));
+                $etatRaw = trim((string) ($t->etat_service ?? ''));
+                $mapRaw = $t->map_trajet ?? null;
+
+                if ($typeRaw === '' || $ligneRaw === '' || empty($mapRaw)) {
+                    return false;
+                }
+
+                // Vérifie que le transport est disponible / en service (si etat_service est renseigné)
+                if ($etatRaw !== '') {
+                    $etatNorm = mb_strtolower($etatRaw, 'UTF-8');
+                    $indisponible = ['hors service', 'indisponible', 'panne', 'maintenance', 'inactif', 'inactive', 'arrêté', 'arrete'];
+                    if (in_array($etatNorm, $indisponible, true)) {
+                        return false;
+                    }
+                }
+
+                $points = $normalizeTrajetPoints($mapRaw);
+                return count($points) >= 2;
+            })
+            ->map(function ($t) use ($normalizeTrajetPoints) {
+                $typeLower = mb_strtolower(trim((string) $t->type), 'UTF-8');
+                if (in_array($typeLower, ['bus', 'casabus'], true)) {
+                    $typeNorm = 'Casabus';
+                } elseif (in_array($typeLower, ['busway', 'bhns'], true)) {
+                    $typeNorm = 'Busway';
+                } elseif (in_array($typeLower, ['tram', 'tramway'], true)) {
+                    $typeNorm = 'Tramway';
+                } else {
+                    $typeNorm = trim((string) $t->type);
+                }
+
+                return [
+                    'id'                    => $t->id,
+                    'chauffeurs_id'         => $t->chauffeurs_id ?? null,
+                    'numero'                => trim((string) ($t->code ?? $t->matricule ?? ('#' . $t->id))),
+                    'ligne'                 => trim((string) $t->ligne),
+                    'type_transport'        => $typeNorm,
+                    'localisation_actuelle' => trim((string) ($t->localisation_actuelle ?? 'Casablanca')),
+                    'etat_service'          => trim((string) ($t->etat_service ?? 'En service')),
+                    'couleur'               => '#000000',
+                    'trajet'                => $normalizeTrajetPoints($t->map_trajet),
+                ];
+            })
+            ->values();
+
+        // Liste unique des lignes disponibles issues de la table transports
+        $lignesDisponibles = $validTransports
+            ->pluck('ligne')
+            ->map(fn($l) => trim((string) $l))
+            ->filter()
+            ->unique()
+            ->values();
+    @endphp
+
+    <div class="app-shell">
+        <!-- Sidebar -->
+        <aside id="userSidebar" class="user-sidebar">
+            <div>
+                <div class="sidebar-brand">
+                    <div class="brand-box">
+                        <i class="fa-solid fa-bus-simple"></i>
+                    </div>
+                    <span class="fw-bold fs-5 text-dark">CasaTransport</span>
+                </div>
+
+                <div class="sidebar-section-title">Espace Voyageur</div>
+                <nav class="sidebar-nav">
+                    <button type="button" class="sidebar-btn active" id="btn-accueil" onclick="switchUserSection('accueil')">
+                        <i class="fa-solid fa-house"></i>
+                        <span>Accueil</span>
+                    </button>
+                    <button type="button" class="sidebar-btn" id="btn-trajet" onclick="switchUserSection('trajet')">
+                        <i class="fa-solid fa-route"></i>
+                        <span>Trajet</span>
+                    </button>
+                    <button type="button" class="sidebar-btn" id="btn-apropos" onclick="switchUserSection('apropos')">
+                        <i class="fa-solid fa-circle-info"></i>
+                        <span>À propos</span>
+                    </button>
+                </nav>
             </div>
-        </div>
-    </nav>
-    <!-- B. Section principale (Hero) -->
-    <header class="hero-section text-center">
-        <div class="container">
-            <h1 class="display-4 fw-bold mb-3">Déplacez-vous facilement à Casablanca</h1>
-            <p class="lead mb-4 text-white-50">Retrouvez les lignes, les itinéraires et les arrêts du réseau de transport urbain en un seul endroit.</p>
-        </div>
-    </header>
-    <main class="container my-5">
-        <section class="mb-5 py-4">
-            @include('carteVoyageur')
-        </section>
-        <!-- E. Section « Comment ça marche ? » -->
-        <section class="mb-5 py-4">
-            <div class="text-center mb-5">
-                <h2 class="h3 fw-bold">Comment ça marche ?</h2>
-                <p class="text-muted">Naviguez simplement sur le réseau en 3 étapes</p>
+
+            <div class="sidebar-footer">
+                <div class="avatar-circle">CT</div>
+                <div style="line-height: 1.2;">
+                    <div class="fw-semibold small text-dark">CasaTransport</div>
+                    <small class="text-muted" style="font-size: 0.74rem;">Réseau Casablanca</small>
+                </div>
             </div>
-            <div class="row g-4 text-center">
-                <div class="col-md-4">
-                    <div class="card card-custom h-100 p-4">
-                        <div class="fs-1 text-primary mb-3"><i class="fa-solid fa-magnifying-glass-location"></i></div>
-                        <h4 class="h5 fw-bold">1. Recherchez</h4>
-                        <p class="text-muted small">Trouvez rapidement votre ligne ou votre arrêt par nom ou par numéro.</p>
+        </aside>
+
+        <!-- Contenu principal -->
+        <div class="main-wrapper">
+            <header class="top-header">
+                <div class="d-flex align-items-center gap-3">
+                    <button type="button" class="btn btn-bw-outline btn-sm d-lg-none" onclick="toggleMobileSidebar()">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div id="topPageTitle" class="fw-bold fs-5 text-dark">
+                        <i class="fa-solid fa-house me-2"></i> Accueil
                     </div>
                 </div>
-                <div class="col-md-4">
-                    <div class="card card-custom h-100 p-4">
-                        <div class="fs-1 text-primary mb-3"><i class="fa-solid fa-map"></i></div>
-                        <h4 class="h5 fw-bold">2. Consultez</h4>
-                        <p class="text-muted small">Visualisez l'itinéraire complet de la ligne directement sur la carte interactive.</p>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="card card-custom h-100 p-4">
-                        <div class="fs-1 text-primary mb-3"><i class="fa-solid fa-signs-post"></i></div>
-                        <h4 class="h5 fw-bold">3. Identifiez</h4>
-                        <p class="text-muted small">Repérez les arrêts desservis pour préparer au mieux vos déplacements.</p>
-                    </div>
-                </div>
-            </div>
-        </section>
 
-    </main>
+                <a href="{{ route('adminLogin') }}" class="btn btn-bw-outline btn-sm fw-semibold rounded-3 px-3">
+                    <i class="fa-solid fa-right-to-bracket me-1"></i> Admin
+                </a>
+            </header>
 
-    <!-- F. Pied de page -->
-    <footer id="apropos">
-        <div class="container text-center text-md-start">
-            <div class="row g-4">
-                <div class="col-md-6">
-                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-bus-simple me-2"></i>CasaTransport</h5>
-                    <p class="text-white-50 small">Système de gestion et d'optimisation du transport urbain à Casablanca. Une solution moderne pour faciliter la mobilité des citoyens.</p>
-                </div>
-                <div class="col-md-3">
-                    <h6 class="fw-bold mb-3">Liens rapides</h6>
-                    <ul class="list-unstyled small">
-                        <li><a href="#" class="text-white-50 text-decoration-none">Accueil</a></li>
-                        <li><a href="#lignes-section" class="text-white-50 text-decoration-none">Lignes de transport</a></li>
-                        <li><a href="#apropos" class="text-white-50 text-decoration-none">À propos</a></li>
-                    </ul>
-                </div>
-                <div class="col-md-3">
-                    <h6 class="fw-bold mb-3">Cadre académique</h6>
-                    <p class="text-white-50 small">Projet de Fin d'Études (PFE) — Casablanca, Maroc.</p>
-                </div>
-            </div>
-            <hr class="border-secondary my-4">
-            <div class="text-center text-white-50 small">
-                &copy; 2026 CasaTransport. Tous droits réservés.
-            </div>
+            <!-- 1. SECTION ACCUEIL -->
+            <section id="section-accueil" class="user-section active-section">
+                <main class="container-fluid p-4">
+                    <div class="hero-bw mb-4">
+                        <h1 class="h2 fw-bold mb-2">Déplacez-vous facilement à Casablanca</h1>
+                        <p class="mb-0 text-white-50">
+                            Choisissez un type de véhicule dans l'onglet <strong>Trajet</strong> pour visualiser l'itinéraire sur la carte et consulter les lignes disponibles.
+                        </p>
+                    </div>
+
+                    <div class="mb-3">
+                        <h2 class="h5 fw-bold mb-1">Comment ça marche ?</h2>
+                        <p class="text-muted small mb-0">Naviguez simplement sur le réseau en 3 étapes</p>
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-md-4">
+                            <div class="card-bw h-100 p-4 text-center">
+                                <div class="fs-2 text-dark mb-3"><i class="fa-solid fa-magnifying-glass-location"></i></div>
+                                <h3 class="h6 fw-bold">1. Choisissez le véhicule</h3>
+                                <p class="text-muted small mb-0">Sélectionnez Casabus, Busway ou Tramway pour activer la carte.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card-bw h-100 p-4 text-center">
+                                <div class="fs-2 text-dark mb-3"><i class="fa-solid fa-map"></i></div>
+                                <h3 class="h6 fw-bold">2. Consultez le trajet</h3>
+                                <p class="text-muted small mb-0">Visualisez l'itinéraire tracé directement sur Casablanca.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card-bw h-100 p-4 text-center">
+                                <div class="fs-2 text-dark mb-3"><i class="fa-solid fa-signs-post"></i></div>
+                                <h3 class="h6 fw-bold">3. Identifiez votre ligne</h3>
+                                <p class="text-muted small mb-0">Repérez les lignes et matricules disponibles pour vos déplacements.</p>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+            </section>
+
+            <!-- 2. SECTION TRAJET + LIGNES -->
+            <section id="section-trajet" class="user-section">
+                <main class="container-fluid p-4">
+                    <div class="card-bw p-4 mb-4">
+                        <form id="searchForm" class="row g-3 align-items-end">
+                            <div class="col-md-4">
+                                <label for="filterTypeMap" class="form-label fw-semibold small">Type de véhicule (requis pour la carte)</label>
+                                <select id="filterTypeMap" class="form-select">
+                                    <option value="">-- Choisir un type de véhicule --</option>
+                                    <option value="Casabus">Casabus</option>
+                                    <option value="Busway">Busway</option>
+                                    <option value="Tramway">Tramway</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-5">
+                                <label for="selectLigne" class="form-label fw-semibold small">Choisir une ligne</label>
+                                <select id="selectLigne" class="form-select">
+                                    <option value="">-- Toutes les lignes --</option>
+                                    @foreach($lignesDisponibles as $ligneNom)
+                                        <option value="{{ $ligneNom }}">{{ $ligneNom }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="col-md-3 d-flex gap-2">
+                                <button type="submit" class="btn btn-bw-dark fw-semibold rounded-3 w-100">
+                                    <i class="fa-solid fa-magnifying-glass me-1"></i> Filtrer
+                                </button>
+                                <button type="button" id="resetMapBtn" class="btn btn-bw-outline rounded-3 px-3" title="Réinitialiser">
+                                    <i class="fa-solid fa-rotate-left"></i>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div id="mapPlaceholder" class="map-placeholder-box mb-4">
+                        <i class="fa-solid fa-map-location-dot fs-1 mb-3 text-dark"></i>
+                        <h2 class="h6 fw-bold text-dark">Sélectionnez un type de véhicule ou une ligne pour afficher la carte</h2>
+                        <p class="mb-0 small">Veuillez choisir <strong>Casabus</strong>, <strong>Busway</strong> ou <strong>Tramway</strong>, ou sélectionner directement une <strong>ligne</strong>.</p>
+                    </div>
+
+                    <div id="map" class="mb-4" style="display: none;"></div>
+
+                    <!-- Partie Lignes dans la même section Trajet -->
+                    <div id="lignes-section" class="mt-4">
+                        <div class="card-bw p-3 mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <span class="fw-semibold text-dark small">Lignes disponibles</span>
+                            <select id="filterTypeCards" class="form-select form-select-sm w-auto">
+                                <option value="">Tous les types</option>
+                                <option value="Casabus">Casabus</option>
+                                <option value="Busway">Busway</option>
+                                <option value="Tramway">Tramway</option>
+                            </select>
+                        </div>
+                        <div id="lignesContainer" class="row g-4"></div>
+                    </div>
+                </main>
+            </section>
+
+            <!-- 3. SECTION À PROPOS (footer uniquement ici) -->
+            <section id="section-apropos" class="user-section">
+                <main class="container-fluid p-4">
+                    <div class="card-bw p-4">
+                        <h2 class="h5 fw-bold mb-2">À propos de CasaTransport</h2>
+                        <p class="text-muted small mb-0">
+                            Système de gestion et d'optimisation du transport urbain à Casablanca. Une solution moderne pour faciliter la mobilité des citoyens.
+                        </p>
+                    </div>
+
+                    <footer class="about-footer">
+                        <div class="row g-4">
+                            <div class="col-md-6">
+                                <h5 class="fw-bold mb-2"><i class="fa-solid fa-bus-simple me-2"></i>CasaTransport</h5>
+                                <p class="text-white-50 small mb-0">
+                                    Système de gestion et d'optimisation du transport urbain à Casablanca. Une solution moderne pour faciliter la mobilité des citoyens.
+                                </p>
+                            </div>
+                            <div class="col-md-3">
+                                <h6 class="fw-bold mb-2">Liens rapides</h6>
+                                <ul class="list-unstyled small mb-0">
+                                    <li><a href="#" onclick="switchUserSection('accueil'); return false;" class="text-white-50 text-decoration-none">Accueil</a></li>
+                                    <li><a href="#" onclick="switchUserSection('trajet'); return false;" class="text-white-50 text-decoration-none">Trajet & Lignes</a></li>
+                                    <li><a href="#" onclick="switchUserSection('apropos'); return false;" class="text-white-50 text-decoration-none">À propos</a></li>
+                                </ul>
+                            </div>
+                            <div class="col-md-3">
+                                <h6 class="fw-bold mb-2">Cadre académique</h6>
+                                <p class="text-white-50 small mb-0">Projet de Fin d'Études (PFE) — Casablanca, Maroc.</p>
+                            </div>
+                        </div>
+                        <hr class="border-secondary my-3">
+                        <div class="text-center text-white-50 small">
+                            &copy; 2026 CasaTransport. Tous droits réservés.
+                        </div>
+                    </footer>
+                </main>
+            </section>
         </div>
-    </footer>
+    </div>
 
-    <!-- Bootstrap JS & Leaflet JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <script>
-        // Données simulées (Mock Data) pour les lignes et arrêts de Casablanca
-        const transportData = [
-            {
-                id: 1,
-                numero: "T1",
-                nom: "Sidi Moumen - Lissasfa",
-                type_transport: "Tramway",
-                couleur: "#006699",
-                arrets: [
-                    { nom: "Sidi Moumen", lat: 33.601, lng: -7.531 },
-                    { nom: "Al Qods", lat: 33.590, lng: -7.550 },
-                    { nom: "Fès", lat: 33.585, lng: -7.570 },
-                    { nom: "Place Mohammed V", lat: 33.595, lng: -7.618 },
-                    { nom: "Lissasfa", lat: 33.535, lng: -7.662 }
-                ]
-            },
-            {
-                id: 2,
-                numero: "T2",
-                nom: "Sidi Bernoussi - Ain Diab",
-                type_transport: "Tramway",
-                couleur: "#E63946",
-                arrets: [
-                    { nom: "Sidi Bernoussi", lat: 33.610, lng: -7.510 },
-                    { nom: "Grand Stade", lat: 33.588, lng: -7.535 },
-                    { nom: "Anfa Clubs", lat: 33.560, lng: -7.650 },
-                    { nom: "Ain Diab Plage", lat: 33.592, lng: -7.665 }
-                ]
-            },
-            {
-                id: 3,
-                numero: "BW1",
-                nom: "Lissasfa - Hay Al Amal (Bd Mohammed VI)",
-                type_transport: "Busway",
-                couleur: "#2A9D8F",
-                arrets: [
-                    { nom: "Lissasfa Busway", lat: 33.536, lng: -7.660 },
-                    { nom: "Bd Mohammed VI - Station 1", lat: 33.560, lng: -7.610 },
-                    { nom: "Hay Al Amal", lat: 33.570, lng: -7.590 }
-                ]
-            },
-            {
-                id: 4,
-                numero: "19",
-                nom: "Gare Casa-Port - Aéroport Mohammed V",
-                type_transport: "Bus",
-                couleur: "#F4A261",
-                arrets: [
-                    { nom: "Gare Casa-Port", lat: 33.603, lng: -7.612 },
-                    { nom: "Place des Nations Unies", lat: 33.596, lng: -7.619 },
-                    { nom: "Technopark", lat: 33.548, lng: -7.665 }
-                ]
-            }
-        ];
+        const transportData = @json($validTransports);
 
-        document.addEventListener('DOMContentLoaded', function() {
-            // Initialisation de la carte Leaflet centrée sur Casablanca
-            const casaCoords = [33.5731, -7.5898];
-            const map = L.map('map').setView(casaCoords, 12);
+        let casaMapInstance = null;
+        let casaMapLayerGroup = null;
+        const casaCoords = [33.5731, -7.5898];
+        const casaBounds = L.latLngBounds([33.4300, -7.8200], [33.6800, -7.3500]);
+
+        function toggleMobileSidebar() {
+            document.getElementById('userSidebar').classList.toggle('open');
+        }
+
+        function switchUserSection(sectionName) {
+            document.querySelectorAll('.user-section').forEach(sec => sec.classList.remove('active-section'));
+            const target = document.getElementById('section-' + sectionName);
+            if (target) {
+                target.classList.add('active-section');
+            }
+
+            document.querySelectorAll('.sidebar-btn').forEach(btn => btn.classList.remove('active'));
+            const activeBtn = document.getElementById('btn-' + sectionName);
+            if (activeBtn) {
+                activeBtn.classList.add('active');
+            }
+
+            const titleEl = document.getElementById('topPageTitle');
+            if (titleEl) {
+                if (sectionName === 'accueil') {
+                    titleEl.innerHTML = '<i class="fa-solid fa-house me-2"></i> Accueil';
+                } else if (sectionName === 'trajet') {
+                    titleEl.innerHTML = '<i class="fa-solid fa-route me-2"></i> Trajet & Lignes';
+                } else if (sectionName === 'apropos') {
+                    titleEl.innerHTML = '<i class="fa-solid fa-circle-info me-2"></i> À propos';
+                }
+            }
+
+            document.getElementById('userSidebar').classList.remove('open');
+
+            if (sectionName === 'trajet' && casaMapInstance) {
+                setTimeout(() => casaMapInstance.invalidateSize(), 150);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            casaMapInstance = L.map('map', {
+                center: casaCoords,
+                zoom: 12,
+                minZoom: 11,
+                maxZoom: 18,
+                maxBounds: casaBounds,
+                maxBoundsViscosity: 0.8
+            });
 
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19,
                 attribution: '&copy; OpenStreetMap contributors'
-            }).addTo(map);
+            }).addTo(casaMapInstance);
 
-            let markersLayer = L.layerGroup().addTo(map);
+            casaMapLayerGroup = L.layerGroup().addTo(casaMapInstance);
 
-            // Fonction d'affichage des cartes de lignes
+            const filterTypeCards = document.getElementById('filterTypeCards');
+            const filterTypeMap = document.getElementById('filterTypeMap');
+            const selectLigne = document.getElementById('selectLigne');
+            const mapEl = document.getElementById('map');
+            const placeholderEl = document.getElementById('mapPlaceholder');
+
+            function normalizeType(val) {
+                if (!val) return '';
+                const v = String(val).trim().toLowerCase();
+                if (v === 'bus' || v === 'casabus') return 'Casabus';
+                if (v === 'busway' || v === 'bhns') return 'Busway';
+                if (v === 'tram' || v === 'tramway') return 'Tramway';
+                return String(val).trim();
+            }
+
+            function syncLigneOptions(selectedType, keepSelected = true) {
+                const typeNorm = normalizeType(selectedType);
+                const previousLigne = keepSelected ? selectLigne.value : '';
+
+                selectLigne.innerHTML = '<option value="">-- Toutes les lignes --</option>';
+
+                const lignesFiltrees = [...new Set(
+                    transportData
+                        .filter(item => !typeNorm || normalizeType(item.type_transport) === typeNorm)
+                        .map(item => String(item.ligne).trim())
+                        .filter(Boolean)
+                )];
+
+                lignesFiltrees.forEach(ligneNom => {
+                    const opt = document.createElement('option');
+                    opt.value = ligneNom;
+                    opt.textContent = ligneNom;
+                    if (previousLigne && ligneNom === previousLigne) {
+                        opt.selected = true;
+                    }
+                    selectLigne.appendChild(opt);
+                });
+            }
+
+            function drawTrajetOnMap(ligne) {
+                if (!Array.isArray(ligne.trajet) || ligne.trajet.length < 2) {
+                    return [];
+                }
+
+                const polyline = L.polyline(ligne.trajet, {
+                    color: '#000000',
+                    weight: 6,
+                    opacity: 0.9
+                }).bindPopup(
+                    `<strong>${ligne.type_transport} — ${ligne.numero}</strong><br>` +
+                    `Ligne : ${ligne.ligne}<br>` +
+                    `Position : ${ligne.localisation_actuelle}<br>` +
+                    `État : ${ligne.etat_service}`
+                );
+
+                casaMapLayerGroup.addLayer(polyline);
+
+                // Marqueurs départ et arrivée
+                const startPt = ligne.trajet[0];
+                const endPt = ligne.trajet[ligne.trajet.length - 1];
+
+                casaMapLayerGroup.addLayer(
+                    L.circleMarker(startPt, {
+                        radius: 6,
+                        color: '#000000',
+                        fillColor: '#ffffff',
+                        fillOpacity: 1,
+                        weight: 3
+                    }).bindPopup(`<strong>Départ :</strong> ${ligne.ligne}`)
+                );
+
+                casaMapLayerGroup.addLayer(
+                    L.circleMarker(endPt, {
+                        radius: 6,
+                        color: '#000000',
+                        fillColor: '#000000',
+                        fillOpacity: 1,
+                        weight: 2
+                    }).bindPopup(`<strong>Terminus :</strong> ${ligne.ligne}`)
+                );
+
+                return ligne.trajet;
+            }
+
+            function updateMapDisplay() {
+                const typeNorm = normalizeType(filterTypeMap.value);
+                const selectedLigne = String(selectLigne.value || '').trim();
+                casaMapLayerGroup.clearLayers();
+
+                // Affiche la carte dès qu'un type OU une ligne est choisi
+                if (!typeNorm && !selectedLigne) {
+                    mapEl.style.display = 'none';
+                    placeholderEl.style.display = 'flex';
+                    return;
+                }
+
+                mapEl.style.display = 'block';
+                placeholderEl.style.display = 'none';
+
+                const matchingLines = transportData.filter(item => {
+                    const matchType = !typeNorm || normalizeType(item.type_transport) === typeNorm;
+                    const matchLigne = !selectedLigne || String(item.ligne).trim() === selectedLigne;
+                    return matchType && matchLigne;
+                });
+
+                const allBoundsPoints = [];
+                matchingLines.forEach(ligne => {
+                    const pts = drawTrajetOnMap(ligne);
+                    pts.forEach(pt => allBoundsPoints.push(pt));
+                });
+
+                setTimeout(() => {
+                    casaMapInstance.invalidateSize();
+                    if (allBoundsPoints.length > 0) {
+                        casaMapInstance.fitBounds(allBoundsPoints, { padding: [35, 35], maxZoom: 15 });
+                    } else {
+                        casaMapInstance.setView(casaCoords, 12);
+                    }
+                }, 120);
+            }
+
             function renderLignes(lignes) {
                 const container = document.getElementById('lignesContainer');
                 container.innerHTML = '';
@@ -255,7 +762,7 @@ footer {
                 if (lignes.length === 0) {
                     container.innerHTML = `
                         <div class="col-12 text-center py-5">
-                            <p class="text-muted">Aucune ligne ne correspond à votre recherche.</p>
+                            <p class="text-muted">Aucune ligne disponible ne correspond à cette sélection.</p>
                         </div>
                     `;
                     return;
@@ -265,20 +772,23 @@ footer {
                     const col = document.createElement('div');
                     col.className = 'col-md-6 col-lg-4 ligne-item';
                     col.innerHTML = `
-                        <div class="card card-custom h-100 p-4 d-flex flex-column justify-content-between">
+                        <div class="card-bw h-100 p-4 d-flex flex-column justify-content-between">
                             <div>
                                 <div class="d-flex justify-content-between align-items-center mb-3">
-                                    <span class="badge badge-transport rounded-pill" style="background-color: ${ligne.couleur}; color: #fff;">
+                                    <span class="badge rounded-pill bg-dark text-white px-3 py-2">
                                         ${ligne.type_transport}
                                     </span>
-                                    <span class="fw-bold fs-5 text-secondary">N° ${ligne.numero}</span>
+                                    <span class="fw-bold text-dark">${ligne.numero}</span>
                                 </div>
-                                <h3 class="h5 fw-bold text-dark">${ligne.nom}</h3>
+                                <h3 class="h6 fw-bold text-dark mb-2">${ligne.ligne}</h3>
+                                <p class="text-muted small mb-1">
+                                    <i class="fa-solid fa-location-dot me-1"></i> ${ligne.localisation_actuelle}
+                                </p>
                                 <p class="text-muted small mb-3">
-                                    <i class="fa-solid fa-map-pin me-1"></i> ${ligne.arrets.length} arrêts desservis
+                                    <i class="fa-solid fa-circle-info me-1"></i> ${ligne.etat_service}
                                 </p>
                             </div>
-                            <button class="btn btn-outline-dark btn-sm rounded-pill w-100 mt-3 select-ligne-btn" data-id="${ligne.id}">
+                            <button type="button" class="btn btn-bw-outline btn-sm rounded-3 w-100 mt-2 select-ligne-btn" data-id="${ligne.id}">
                                 <i class="fa-solid fa-eye me-1"></i> Voir l'itinéraire
                             </button>
                         </div>
@@ -286,101 +796,92 @@ footer {
                     container.appendChild(col);
                 });
 
-                // Attacher les écouteurs sur les nouveaux boutons générés
                 attachSelectListeners();
             }
 
-            // Afficher tous les arrêts sur la carte au chargement initial
-            function plotAllArrets() {
-                markersLayer.clearLayers();
-                transportData.forEach(ligne => {
-                    ligne.arrets.forEach(arret => {
-                        const marker = L.marker([arret.lat, arret.lng]);
-                        marker.bindPopup(`<strong>${arret.nom}</strong><br><span class="text-muted">Ligne ${ligne.numero} (${ligne.type_transport})</span>`);
-                        markersLayer.addLayer(marker);
-                    });
-                });
-            }
-
-            plotAllArrets();
-            renderLignes(transportData);
-
-            // Recentrer la carte
-            document.getElementById('resetMapBtn').addEventListener('click', function() {
-                map.setView(casaCoords, 12);
-                plotAllArrets();
-            });
-
-            // Sélection d'une ligne spécifique
-            function attachSelectListeners() {
-                document.querySelectorAll('.select-ligne-btn').forEach(button => {
-                    button.addEventListener('click', function() {
-                        const ligneId = parseInt(this.getAttribute('data-id'));
-                        const ligne = transportData.find(l => l.id === ligneId);
-
-                        if(ligne) {
-                            markersLayer.clearLayers();
-                            let latLngs = [];
-
-                            ligne.arrets.forEach(arret => {
-                                const latLng = [arret.lat, arret.lng];
-                                latLngs.push(latLng);
-                                const marker = L.marker(latLng);
-                                marker.bindPopup(`<strong>${arret.nom}</strong><br><span class="text-muted">Ligne ${ligne.numero} - ${ligne.nom}</span>`);
-                                markersLayer.addLayer(marker);
-                            });
-
-                            if(latLngs.length > 0) {
-                                map.fitBounds(latLngs, { padding: [50, 50] });
-                                if(latLngs.length > 1) {
-                                    const polyline = L.polyline(latLngs, { color: ligne.couleur, weight: 5 });
-                                    markersLayer.addLayer(polyline);
-                                }
-                            }
-
-                            document.getElementById('map').scrollIntoView({ behavior: 'smooth' });
-                        }
-                    });
-                });
-            }
-
-            // Filtrage et recherche dynamique
-            const filterTypeCards = document.getElementById('filterTypeCards');
-            const filterTypeMap = document.getElementById('filterTypeMap');
-            const searchInput = document.getElementById('searchInput');
-
             function filterAndSearch() {
-                const typeVal = filterTypeCards.value;
-                const searchVal = searchInput.value.toLowerCase().trim();
+                const typeVal = normalizeType(filterTypeMap.value || filterTypeCards.value);
+                const selectedLigne = String(selectLigne.value || '').trim();
 
                 const filtered = transportData.filter(ligne => {
-                    const matchType = !typeVal || ligne.type_transport === typeVal;
-                    const matchSearch = !searchVal || 
-                        ligne.numero.toLowerCase().includes(searchVal) || 
-                        ligne.nom.toLowerCase().includes(searchVal);
-                    return matchType && matchSearch;
+                    const matchType = !typeVal || normalizeType(ligne.type_transport) === typeVal;
+                    const matchLigne = !selectedLigne || String(ligne.ligne).trim() === selectedLigne;
+                    return matchType && matchLigne;
                 });
 
                 renderLignes(filtered);
+                updateMapDisplay();
             }
 
-            filterTypeCards.addEventListener('change', function() {
-                filterTypeMap.value = filterTypeCards.value;
+            function attachSelectListeners() {
+                document.querySelectorAll('.select-ligne-btn').forEach(button => {
+                    button.addEventListener('click', function () {
+                        const ligneId = this.getAttribute('data-id');
+                        const ligne = transportData.find(l => String(l.id) === String(ligneId));
+                        if (!ligne) return;
+
+                        const typeNorm = normalizeType(ligne.type_transport);
+                        filterTypeMap.value = typeNorm;
+                        filterTypeCards.value = typeNorm;
+                        syncLigneOptions(typeNorm, false);
+                        selectLigne.value = String(ligne.ligne).trim();
+
+                        filterAndSearch();
+                        document.getElementById('map').scrollIntoView({ behavior: 'smooth' });
+                    });
+                });
+            }
+
+            filterTypeMap.addEventListener('change', function () {
+                filterTypeCards.value = this.value;
+                selectLigne.value = '';
+                syncLigneOptions(this.value, false);
                 filterAndSearch();
             });
 
-            filterTypeMap.addEventListener('change', function() {
-                filterTypeCards.value = filterTypeMap.value;
+            filterTypeCards.addEventListener('change', function () {
+                filterTypeMap.value = this.value;
+                selectLigne.value = '';
+                syncLigneOptions(this.value, false);
                 filterAndSearch();
             });
 
-            searchInput.addEventListener('input', filterAndSearch);
-            document.getElementById('searchForm').addEventListener('submit', function(e) {
+            // Quand on choisit une ligne, on synchronise le type si besoin et on affiche la map
+            selectLigne.addEventListener('change', function () {
+                const chosenLigne = String(this.value || '').trim();
+                if (chosenLigne) {
+                    const found = transportData.find(item => String(item.ligne).trim() === chosenLigne);
+                    if (found) {
+                        const typeNorm = normalizeType(found.type_transport);
+                        if (!filterTypeMap.value) {
+                            filterTypeMap.value = typeNorm;
+                            filterTypeCards.value = typeNorm;
+                            syncLigneOptions(typeNorm, false);
+                            selectLigne.value = chosenLigne;
+                        }
+                    }
+                }
+                filterAndSearch();
+            });
+
+            document.getElementById('searchForm').addEventListener('submit', function (e) {
                 e.preventDefault();
                 filterAndSearch();
-                document.getElementById('lignes-section').scrollIntoView({ behavior: 'smooth' });
             });
+
+            document.getElementById('resetMapBtn').addEventListener('click', function () {
+                filterTypeMap.value = '';
+                filterTypeCards.value = '';
+                selectLigne.value = '';
+                syncLigneOptions('', false);
+                renderLignes(transportData);
+                updateMapDisplay();
+            });
+
+            syncLigneOptions('', false);
+            renderLignes(transportData);
+            updateMapDisplay();
         });
     </script>
 </body>
-</html>                                                                                                                                                                                 
+</html>
