@@ -237,12 +237,12 @@
             color: var(--white);
         }
 
+        /* Carte en couleur normale */
         #map {
             height: 480px;
             border-radius: 14px;
             z-index: 1;
             border: 1px solid var(--gray-border);
-            filter: grayscale(100%);
         }
 
         .map-placeholder-box {
@@ -291,12 +291,10 @@
                 return [];
             }
 
-            // Support GeoJSON Feature / LineString
             if (isset($data['type']) && $data['type'] === 'Feature' && isset($data['geometry'])) {
                 $data = $data['geometry'];
             }
             if (isset($data['type']) && $data['type'] === 'LineString' && isset($data['coordinates']) && is_array($data['coordinates'])) {
-                // GeoJSON coordinates are [lng, lat]
                 $pts = [];
                 foreach ($data['coordinates'] as $coord) {
                     if (is_array($coord) && count($coord) >= 2 && is_numeric($coord[0]) && is_numeric($coord[1])) {
@@ -309,7 +307,13 @@
             $pts = [];
             foreach ($data as $point) {
                 if (is_array($point) && count($point) >= 2 && is_numeric($point[0]) && is_numeric($point[1])) {
-                    $pts[] = [(float) $point[0], (float) $point[1]];
+                    $lat = (float) $point[0];
+                    $lng = (float) $point[1];
+                    // Corrige automatiquement si les coordonnées ont été stockées en [lng, lat]
+                    if ($lat < 0 && $lng > 0) {
+                        [$lat, $lng] = [$lng, $lat];
+                    }
+                    $pts[] = [$lat, $lng];
                 } elseif (is_array($point) && isset($point['lat'], $point['lng']) && is_numeric($point['lat']) && is_numeric($point['lng'])) {
                     $pts[] = [(float) $point['lat'], (float) $point['lng']];
                 }
@@ -328,7 +332,6 @@
                     return false;
                 }
 
-                // Vérifie que le transport est disponible / en service (si etat_service est renseigné)
                 if ($etatRaw !== '') {
                     $etatNorm = mb_strtolower($etatRaw, 'UTF-8');
                     $indisponible = ['hors service', 'indisponible', 'panne', 'maintenance', 'inactif', 'inactive', 'arrêté', 'arrete'];
@@ -360,13 +363,11 @@
                     'type_transport'        => $typeNorm,
                     'localisation_actuelle' => trim((string) ($t->localisation_actuelle ?? 'Casablanca')),
                     'etat_service'          => trim((string) ($t->etat_service ?? 'En service')),
-                    'couleur'               => '#000000',
                     'trajet'                => $normalizeTrajetPoints($t->map_trajet),
                 ];
             })
             ->values();
 
-        // Liste unique des lignes disponibles issues de la table transports
         $lignesDisponibles = $validTransports
             ->pluck('ligne')
             ->map(fn($l) => trim((string) $l))
@@ -509,7 +510,19 @@
                     <div id="mapPlaceholder" class="map-placeholder-box mb-4">
                         <i class="fa-solid fa-map-location-dot fs-1 mb-3 text-dark"></i>
                         <h2 class="h6 fw-bold text-dark">Sélectionnez un type de véhicule ou une ligne pour afficher la carte</h2>
-                        <p class="mb-0 small">Veuillez choisir <strong>Casabus</strong>, <strong>Busway</strong> ou <strong>Tramway</strong>, ou sélectionner directement une <strong>ligne</strong>.</p>
+                        <p class="mb-0 small">Veuillez choisir <strong>Casabus</strong>, <strong>Busway</strong> ou <strong>Tramway</strong>, ou sélectionner une <strong>ligne</strong>.</p>
+                    </div>
+
+                    <div id="mapControls" class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2" style="display: none;">
+                        <div id="trajetInfoBadge" class="small fw-semibold text-dark"></div>
+                        <div class="d-flex gap-2">
+                            <button type="button" id="toggleSimBtn" class="btn btn-bw-dark btn-sm rounded-3 px-3">
+                                <i class="fa-solid fa-play me-1"></i> Simuler le trajet
+                            </button>
+                            <button type="button" id="stopSimBtn" class="btn btn-bw-outline btn-sm rounded-3 px-3">
+                                <i class="fa-solid fa-stop me-1"></i> Stop
+                            </button>
+                        </div>
                     </div>
 
                     <div id="map" class="mb-4" style="display: none;"></div>
@@ -579,8 +592,61 @@
 
         let casaMapInstance = null;
         let casaMapLayerGroup = null;
+        let simTimer = null;
+        let simMarker = null;
+        let activeSimPoints = [];
+        let simIndex = 0;
+
         const casaCoords = [33.5731, -7.5898];
         const casaBounds = L.latLngBounds([33.4300, -7.8200], [33.6800, -7.3500]);
+
+        function stopSimulation() {
+            if (simTimer) {
+                clearInterval(simTimer);
+                simTimer = null;
+            }
+            if (simMarker && casaMapLayerGroup) {
+                casaMapLayerGroup.removeLayer(simMarker);
+                simMarker = null;
+            }
+            simIndex = 0;
+            const btn = document.getElementById('toggleSimBtn');
+            if (btn) {
+                btn.innerHTML = '<i class="fa-solid fa-play me-1"></i> Simuler le trajet';
+            }
+        }
+
+        function startSimulation(points, label) {
+            stopSimulation();
+            if (!Array.isArray(points) || points.length < 2 || !casaMapLayerGroup) return;
+
+            activeSimPoints = points;
+            simIndex = 0;
+
+            simMarker = L.circleMarker(activeSimPoints[0], {
+                radius: 8,
+                color: '#000000',
+                fillColor: '#16a34a',
+                fillOpacity: 1,
+                weight: 3
+            }).bindPopup(`<strong>Simulation :</strong> ${label}`).addTo(casaMapLayerGroup);
+
+            const btn = document.getElementById('toggleSimBtn');
+            if (btn) {
+                btn.innerHTML = '<i class="fa-solid fa-pause me-1"></i> En cours...';
+            }
+
+            simTimer = setInterval(() => {
+                simIndex++;
+                if (simIndex >= activeSimPoints.length) {
+                    stopSimulation();
+                    return;
+                }
+                if (simMarker) {
+                    simMarker.setLatLng(activeSimPoints[simIndex]);
+                }
+            }, 800);
+        }
 
         function toggleMobileSidebar() {
             document.getElementById('userSidebar').classList.toggle('open');
@@ -624,7 +690,7 @@
                 minZoom: 11,
                 maxZoom: 18,
                 maxBounds: casaBounds,
-                maxBoundsViscosity: 0.8
+                maxBoundsViscosity: 0.7
             });
 
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -638,6 +704,8 @@
             const filterTypeMap = document.getElementById('filterTypeMap');
             const selectLigne = document.getElementById('selectLigne');
             const mapEl = document.getElementById('map');
+            const controlsEl = document.getElementById('mapControls');
+            const infoBadgeEl = document.getElementById('trajetInfoBadge');
             const placeholderEl = document.getElementById('mapPlaceholder');
 
             function normalizeType(val) {
@@ -673,14 +741,15 @@
                 });
             }
 
-            function drawTrajetOnMap(ligne) {
+            function drawTrajetOnMap(ligne, index = 0) {
                 if (!Array.isArray(ligne.trajet) || ligne.trajet.length < 2) {
                     return [];
                 }
 
+                const strokeColor = index === 0 ? '#000000' : '#334155';
                 const polyline = L.polyline(ligne.trajet, {
-                    color: '#000000',
-                    weight: 6,
+                    color: strokeColor,
+                    weight: 5,
                     opacity: 0.9
                 }).bindPopup(
                     `<strong>${ligne.type_transport} — ${ligne.numero}</strong><br>` +
@@ -691,7 +760,6 @@
 
                 casaMapLayerGroup.addLayer(polyline);
 
-                // Marqueurs départ et arrivée
                 const startPt = ligne.trajet[0];
                 const endPt = ligne.trajet[ligne.trajet.length - 1];
 
@@ -718,19 +786,21 @@
                 return ligne.trajet;
             }
 
-            function updateMapDisplay() {
+            function updateMapDisplay(autoSimulate = false) {
+                stopSimulation();
                 const typeNorm = normalizeType(filterTypeMap.value);
                 const selectedLigne = String(selectLigne.value || '').trim();
                 casaMapLayerGroup.clearLayers();
 
-                // Affiche la carte dès qu'un type OU une ligne est choisi
                 if (!typeNorm && !selectedLigne) {
                     mapEl.style.display = 'none';
+                    controlsEl.style.display = 'none';
                     placeholderEl.style.display = 'flex';
                     return;
                 }
 
                 mapEl.style.display = 'block';
+                controlsEl.style.display = 'flex';
                 placeholderEl.style.display = 'none';
 
                 const matchingLines = transportData.filter(item => {
@@ -739,20 +809,33 @@
                     return matchType && matchLigne;
                 });
 
+                if (matchingLines.length === 0) {
+                    infoBadgeEl.textContent = 'Aucun tracé enregistré pour cette sélection.';
+                    casaMapInstance.invalidateSize();
+                    casaMapInstance.setView(casaCoords, 12);
+                    return;
+                }
+
+                infoBadgeEl.textContent = selectedLigne
+                    ? `Itinéraire : ${selectedLigne} (${matchingLines[0].trajet.length} points)`
+                    : `${matchingLines.length} ligne(s) affichée(s) — ${typeNorm}`;
+
                 const allBoundsPoints = [];
-                matchingLines.forEach(ligne => {
-                    const pts = drawTrajetOnMap(ligne);
+                matchingLines.forEach((ligne, idx) => {
+                    const pts = drawTrajetOnMap(ligne, idx);
                     pts.forEach(pt => allBoundsPoints.push(pt));
                 });
 
-                setTimeout(() => {
-                    casaMapInstance.invalidateSize();
-                    if (allBoundsPoints.length > 0) {
-                        casaMapInstance.fitBounds(allBoundsPoints, { padding: [35, 35], maxZoom: 15 });
-                    } else {
-                        casaMapInstance.setView(casaCoords, 12);
-                    }
-                }, 120);
+                casaMapInstance.invalidateSize();
+                if (allBoundsPoints.length > 0) {
+                    casaMapInstance.fitBounds(allBoundsPoints, { padding: [35, 35], maxZoom: 15 });
+                } else {
+                    casaMapInstance.setView(casaCoords, 12);
+                }
+
+                if (autoSimulate && matchingLines[0] && matchingLines[0].trajet.length >= 2) {
+                    startSimulation(matchingLines[0].trajet, matchingLines[0].ligne);
+                }
             }
 
             function renderLignes(lignes) {
@@ -762,7 +845,7 @@
                 if (lignes.length === 0) {
                     container.innerHTML = `
                         <div class="col-12 text-center py-5">
-                            <p class="text-muted">Aucune ligne disponible ne correspond à cette sélection.</p>
+                            <p class="text-muted">Aucun transport disponible ne correspond à cette sélection.</p>
                         </div>
                     `;
                     return;
@@ -799,7 +882,7 @@
                 attachSelectListeners();
             }
 
-            function filterAndSearch() {
+            function filterAndSearch(autoSimulate = false) {
                 const typeVal = normalizeType(filterTypeMap.value || filterTypeCards.value);
                 const selectedLigne = String(selectLigne.value || '').trim();
 
@@ -810,7 +893,7 @@
                 });
 
                 renderLignes(filtered);
-                updateMapDisplay();
+                updateMapDisplay(autoSimulate);
             }
 
             function attachSelectListeners() {
@@ -826,7 +909,7 @@
                         syncLigneOptions(typeNorm, false);
                         selectLigne.value = String(ligne.ligne).trim();
 
-                        filterAndSearch();
+                        filterAndSearch(true);
                         document.getElementById('map').scrollIntoView({ behavior: 'smooth' });
                     });
                 });
@@ -836,51 +919,64 @@
                 filterTypeCards.value = this.value;
                 selectLigne.value = '';
                 syncLigneOptions(this.value, false);
-                filterAndSearch();
+                filterAndSearch(false);
             });
 
             filterTypeCards.addEventListener('change', function () {
                 filterTypeMap.value = this.value;
                 selectLigne.value = '';
                 syncLigneOptions(this.value, false);
-                filterAndSearch();
+                filterAndSearch(false);
             });
 
-            // Quand on choisit une ligne, on synchronise le type si besoin et on affiche la map
             selectLigne.addEventListener('change', function () {
                 const chosenLigne = String(this.value || '').trim();
                 if (chosenLigne) {
                     const found = transportData.find(item => String(item.ligne).trim() === chosenLigne);
-                    if (found) {
+                    if (found && !filterTypeMap.value) {
                         const typeNorm = normalizeType(found.type_transport);
-                        if (!filterTypeMap.value) {
-                            filterTypeMap.value = typeNorm;
-                            filterTypeCards.value = typeNorm;
-                            syncLigneOptions(typeNorm, false);
-                            selectLigne.value = chosenLigne;
-                        }
+                        filterTypeMap.value = typeNorm;
+                        filterTypeCards.value = typeNorm;
+                        syncLigneOptions(typeNorm, false);
+                        selectLigne.value = chosenLigne;
                     }
                 }
-                filterAndSearch();
+                filterAndSearch(true);
             });
+
+            document.getElementById('toggleSimBtn').addEventListener('click', function () {
+                const selectedLigne = String(selectLigne.value || '').trim();
+                const typeNorm = normalizeType(filterTypeMap.value);
+                const target = transportData.find(item => {
+                    const mLigne = !selectedLigne || String(item.ligne).trim() === selectedLigne;
+                    const mType = !typeNorm || normalizeType(item.type_transport) === typeNorm;
+                    return mLigne && mType && Array.isArray(item.trajet) && item.trajet.length >= 2;
+                });
+                if (target) {
+                    startSimulation(target.trajet, target.ligne);
+                }
+            });
+
+            document.getElementById('stopSimBtn').addEventListener('click', stopSimulation);
 
             document.getElementById('searchForm').addEventListener('submit', function (e) {
                 e.preventDefault();
-                filterAndSearch();
+                filterAndSearch(false);
             });
 
             document.getElementById('resetMapBtn').addEventListener('click', function () {
+                stopSimulation();
                 filterTypeMap.value = '';
                 filterTypeCards.value = '';
                 selectLigne.value = '';
                 syncLigneOptions('', false);
                 renderLignes(transportData);
-                updateMapDisplay();
+                updateMapDisplay(false);
             });
 
             syncLigneOptions('', false);
             renderLignes(transportData);
-            updateMapDisplay();
+            updateMapDisplay(false);
         });
     </script>
 </body>

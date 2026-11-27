@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\ResponsableTransportController;
+use App\Http\Controllers\ChauffeurController;
 use App\Http\Controllers\TransportController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,3 +26,7 @@ Route::put('/responsable/chauffeurs/{id}/assigner', [ResponsableTransportControl
 
 // Enregistrement du trace de la carte pour un vehicule (Bus / Busway / Tramway)
 Route::put('/responsable/transports/{id}/trajet', [ResponsableTransportController::class, 'enregistrerTrajet'])->name('responsable.enregistrerTrajet');
+
+//chauffeur
+Route::get('/chauffeur', [ChauffeurController::class, 'index'])->name('chauffeur.index');
+Route::post('/chauffeur/reclamations', [ChauffeurController::class, 'storeReclamation'])->name('chauffeur.reclamations.store');
