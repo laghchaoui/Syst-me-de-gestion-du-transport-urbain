@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\HeureTravail;
 use App\Models\Planning;
+use App\Models\MessageTransport;
 use App\Models\Reclamation;
 use App\Models\Transports;
 use Illuminate\Http\Request;
@@ -151,5 +152,66 @@ class ChauffeurController extends Controller
         return redirect()
             ->route('chauffeur.index', ['chauffeur_id' => $validated['chauffeur_id']])
             ->with('success', 'Réclamation enregistrée avec succès.');
+    }
+
+    public function validerHeures(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'action' => ['required', 'in:confirmer,annuler'],
+        ]);
+
+        $heure = HeureTravail::findOrFail($id);
+        $ancienStatut = $heure->statut_responsable;
+
+        if ($validated['action'] === 'confirmer') {
+            $heure->update([
+                'statut_responsable'      => 'Confirmé',
+                'confirme_responsable_at' => now(),
+            ]);
+
+            // Ajoute le salaire au salaire_total du chauffeur une seule fois
+            if ($ancienStatut !== 'Confirmé') {
+                DB::table('chauffeurs')
+                    ->where('id', $heure->chauffeur_id)
+                    ->increment('salaire_total', (float) $heure->salaire_estime);
+            }
+
+            $msg = 'Heures confirmées et salaire ajouté au salaire total du chauffeur.';
+        } else {
+            // Si elles avaient été confirmées auparavant, on retire le montant
+            if ($ancienStatut === 'Confirmé') {
+                DB::table('chauffeurs')
+                    ->where('id', $heure->chauffeur_id)
+                    ->decrement('salaire_total', (float) $heure->salaire_estime);
+            }
+
+            $heure->update([
+                'statut_responsable'      => 'Annulé',
+                'confirme_responsable_at' => now(),
+            ]);
+
+            $msg = 'Confirmation des heures annulée.';
+        }
+
+        return redirect()->back()->with('success', $msg);
+    }
+
+    public function envoyerMessage(Request $request)
+    {
+        $validated = $request->validate([
+            'expediteur_id'   => ['required'],
+            'destinataire_id' => ['required'],
+            'contenu'         => ['required', 'string'],
+        ]);
+
+        MessageTransport::create([
+            'expediteur_type'   => 'responsable',
+            'expediteur_id'     => $validated['expediteur_id'],
+            'destinataire_type' => 'chauffeur',
+            'destinataire_id'   => $validated['destinataire_id'],
+            'contenu'           => $validated['contenu'],
+        ]);
+
+        return redirect()->back()->with('success', 'Message envoyé au chauffeur.');
     }
 }

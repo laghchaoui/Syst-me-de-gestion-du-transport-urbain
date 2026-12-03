@@ -5,11 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Profil Chauffeur - CasaTransport</title>
 
-    <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <!-- Google Fonts & FontAwesome -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
@@ -38,7 +35,6 @@
             min-height: 100vh;
         }
 
-        /* Sidebar Noir & Blanc identique aux autres vues */
         .chauffeur-sidebar {
             width: var(--sidebar-width);
             min-width: var(--sidebar-width);
@@ -152,7 +148,6 @@
             flex-shrink: 0;
         }
 
-        /* Barre supérieure blanche */
         .top-header {
             background-color: var(--white);
             border-bottom: 1px solid var(--gray-border);
@@ -185,12 +180,6 @@
             background-color: var(--white);
             border: 1px solid var(--gray-border);
             border-radius: 14px;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .card-bw:hover {
-            border-color: var(--black);
-            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.06);
         }
 
         .form-control,
@@ -199,14 +188,6 @@
             color: var(--black);
             border: 1px solid var(--gray-border);
             border-radius: 10px;
-        }
-
-        .form-control:focus,
-        .form-select:focus {
-            background-color: var(--white);
-            color: var(--black);
-            border-color: var(--black);
-            box-shadow: 0 0 0 0.15rem rgba(0, 0, 0, 0.15);
         }
 
         .btn-bw-dark {
@@ -218,7 +199,6 @@
         .btn-bw-dark:hover {
             background-color: #262626;
             color: var(--white);
-            border-color: #262626;
         }
 
         .btn-bw-outline {
@@ -239,6 +219,35 @@
             z-index: 1;
         }
 
+        .chat-box {
+            min-height: 240px;
+            max-height: 340px;
+            overflow-y: auto;
+            border: 1px solid var(--gray-border);
+            border-radius: 10px;
+            padding: 12px;
+            background: var(--gray-bg);
+        }
+
+        .msg-bubble {
+            padding: 8px 12px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            max-width: 80%;
+            font-size: 0.9rem;
+        }
+
+        .msg-sent {
+            background: var(--black);
+            color: var(--white);
+            margin-left: auto;
+        }
+
+        .msg-received {
+            background: var(--white);
+            border: 1px solid var(--gray-border);
+        }
+
         @media (max-width: 991.98px) {
             .chauffeur-sidebar {
                 position: fixed;
@@ -253,8 +262,15 @@
     </style>
 </head>
 <body>
+    @php
+        $nomChauffeurActuel = trim(($chauffeur->nom ?? $chauffeur->name ?? '') . ' ' . ($chauffeur->prenom ?? ''));
+        if ($nomChauffeurActuel === '') {
+            $nomChauffeurActuel = 'Chauffeur #' . $chauffeurId;
+        }
+        $responsablesList = collect($responsables ?? []);
+    @endphp
+
     <div class="app-shell">
-        <!-- Sidebar Profil Chauffeur -->
         <aside id="chauffeurSidebar" class="chauffeur-sidebar">
             <div>
                 <div class="sidebar-brand">
@@ -282,21 +298,22 @@
                         <i class="fa-solid fa-triangle-exclamation"></i>
                         <span>Réclamations</span>
                     </button>
+                    <button type="button" class="sidebar-btn" id="nav-chat" onclick="switchSection('chat')">
+                        <i class="fa-solid fa-comments"></i>
+                        <span>Chat Responsable</span>
+                    </button>
                 </nav>
             </div>
 
             <div class="sidebar-footer">
                 <div class="avatar-circle">CH</div>
                 <div style="line-height: 1.2;">
-                    <div class="fw-semibold small text-dark">
-                        {{ $chauffeur->nom ?? $chauffeur->name ?? ('Chauffeur #' . $chauffeurId) }}
-                    </div>
+                    <div class="fw-semibold small text-dark">{{ $nomChauffeurActuel }}</div>
                     <small class="text-muted" style="font-size: 0.74rem;">Réseau Casablanca</small>
                 </div>
             </div>
         </aside>
 
-        <!-- Contenu principal -->
         <div class="main-wrapper">
             <header class="top-header">
                 <div class="d-flex align-items-center gap-3">
@@ -327,6 +344,34 @@
             </header>
 
             <main class="container-fluid p-4">
+                <!-- DASHBOARD CHAUFFEUR -->
+                <div class="row g-4 mb-4">
+                    <div class="col-md-3">
+                        <div class="card-bw p-4 h-100">
+                            <div class="text-muted small mb-1">Heures travaillées</div>
+                            <div class="fs-3 fw-bold text-dark">{{ number_format($totalHeuresTravaillees, 2) }} h</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card-bw p-4 h-100">
+                            <div class="text-muted small mb-1">Salaire estimé</div>
+                            <div class="fs-3 fw-bold text-dark">{{ number_format($salaireEstime, 2) }} MAD</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card-bw p-4 h-100">
+                            <div class="text-muted small mb-1">Salaire total (confirmé)</div>
+                            <div class="fs-3 fw-bold text-dark">{{ number_format($salaireTotal ?? 0, 2) }} MAD</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card-bw p-4 h-100">
+                            <div class="text-muted small mb-1">Nbr de réclamations</div>
+                            <div class="fs-3 fw-bold text-dark">{{ $nbrReclamations ?? $reclamations->count() }}</div>
+                        </div>
+                    </div>
+                </div>
+
                 @if(session('success'))
                     <div class="alert alert-success rounded-3">{{ session('success') }}</div>
                 @endif
@@ -341,55 +386,45 @@
                     </div>
                 @endif
 
-                <!-- 1. SECTION HEURES À TRAVAILLER & SALAIRE -->
+                <!-- 1. HEURES & CONFIRMATION CHAUFFEUR -->
                 <section id="section-heures" class="chauffeur-section active-section">
-                    <div class="row g-4 mb-4">
-                        <div class="col-md-4">
-                            <div class="card-bw p-4 h-100">
-                                <div class="text-muted small mb-1">Temps à travailler (planifié)</div>
-                                <div class="fs-3 fw-bold text-dark">{{ number_format($heuresPlanifiees, 2) }} h</div>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="card-bw p-4 h-100">
-                                <div class="text-muted small mb-1">
-                                    Heures travaillées ({{ number_format($heuresNormales, 2) }}h + {{ number_format($heuresSupplementaires, 2) }}h sup.)
-                                </div>
-                                <div class="fs-3 fw-bold text-dark">{{ number_format($totalHeuresTravaillees, 2) }} h</div>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="card-bw p-4 h-100">
-                                <div class="text-muted small mb-1">Salaire estimé</div>
-                                <div class="fs-3 fw-bold text-dark">{{ number_format($salaireEstime, 2) }} MAD</div>
-                            </div>
-                        </div>
-                    </div>
-
                     <div class="card-bw p-4">
-                        <h2 class="h6 fw-bold mb-3">Détail des heures de travail</h2>
+                        <h2 class="h6 fw-bold mb-3">Mes heures de travail (temps à travailler : {{ number_format($heuresPlanifiees, 2) }} h)</h2>
                         <div class="table-responsive">
                             <table class="table table-sm align-middle mb-0">
                                 <thead>
                                     <tr>
                                         <th>Date</th>
-                                        <th>Heures normales</th>
-                                        <th>Heures sup.</th>
-                                        <th>Taux horaire</th>
-                                        <th>Salaire estimé</th>
+                                        <th>Heures</th>
+                                        <th>Salaire</th>
+                                        <th>Confirmation Chauffeur</th>
+                                        <th>Validation Responsable</th>
+                                        <th class="text-end">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @forelse($heures as $h)
                                         <tr>
                                             <td>{{ $h->date_travail }}</td>
-                                            <td>{{ number_format($h->heures_normales, 2) }} h</td>
-                                            <td>{{ number_format($h->heures_supplementaires, 2) }} h</td>
-                                            <td>{{ number_format($h->taux_horaire, 2) }} MAD</td>
+                                            <td>{{ number_format($h->heures_normales + $h->heures_supplementaires, 2) }} h</td>
                                             <td class="fw-bold">{{ number_format($h->salaire_estime, 2) }} MAD</td>
+                                            <td><span class="badge rounded-pill bg-dark text-white px-3 py-1">{{ $h->statut_chauffeur ?? 'En attente' }}</span></td>
+                                            <td><span class="badge rounded-pill bg-secondary text-white px-3 py-1">{{ $h->statut_responsable ?? 'En attente' }}</span></td>
+                                            <td class="text-end">
+                                                @if(($h->statut_chauffeur ?? 'En attente') !== 'Confirmé')
+                                                    <form method="POST" action="{{ route('chauffeur.heures.confirmer', $h->id) }}" class="d-inline">
+                                                        @csrf
+                                                        <button type="submit" class="btn btn-bw-dark btn-sm rounded-3 px-3">
+                                                            Confirmer
+                                                        </button>
+                                                    </form>
+                                                @else
+                                                    <span class="small text-muted">Confirmé</span>
+                                                @endif
+                                            </td>
                                         </tr>
                                     @empty
-                                        <tr><td colspan="5" class="text-center text-muted py-3">Aucune donnée d'heures enregistrée.</td></tr>
+                                        <tr><td colspan="6" class="text-center text-muted py-3">Aucune donnée d'heures enregistrée.</td></tr>
                                     @endforelse
                                 </tbody>
                             </table>
@@ -397,20 +432,18 @@
                     </div>
                 </section>
 
-                <!-- 2. SECTION BUS ASSIGNÉ & MAP DU TRAJET -->
+                <!-- 2. MON BUS & TRAJET -->
                 <section id="section-bus" class="chauffeur-section">
                     <div class="row g-4">
                         <div class="col-lg-4">
                             <div class="card-bw p-4 h-100">
                                 <h2 class="h6 fw-bold mb-3">Informations du bus / transport</h2>
-
                                 <label for="selectBusChauffeur" class="form-label small fw-semibold">Sélectionner un transport</label>
                                 <select id="selectBusChauffeur" class="form-select mb-3" onchange="updateBusDetails()">
                                     @foreach($trajetsFormates as $idx => $tf)
                                         <option value="{{ $idx }}">{{ $tf['ligne'] }} ({{ $tf['type'] }} — {{ $tf['code'] }})</option>
                                     @endforeach
                                 </select>
-
                                 <div id="busInfoBox" class="border rounded-3 p-3" style="background-color: var(--gray-bg); border-color: var(--gray-border) !important;">
                                     <div class="fw-bold text-dark mb-2" id="busLigneTitle">-</div>
                                     <div class="small text-muted mb-1" id="busCodeType">-</div>
@@ -434,7 +467,7 @@
                     </div>
                 </section>
 
-                <!-- 3. SECTION PLANNING -->
+                <!-- 3. PLANNING -->
                 <section id="section-planning" class="chauffeur-section">
                     <div class="card-bw p-4">
                         <h2 class="h6 fw-bold mb-3">Mon planning de service</h2>
@@ -467,7 +500,7 @@
                     </div>
                 </section>
 
-                <!-- 4. SECTION RÉCLAMATIONS -->
+                <!-- 4. RÉCLAMATIONS -->
                 <section id="section-reclamations" class="chauffeur-section">
                     <div class="row g-4">
                         <div class="col-lg-5">
@@ -476,7 +509,6 @@
                                 <form method="POST" action="{{ route('chauffeur.reclamations.store') }}" enctype="multipart/form-data">
                                     @csrf
                                     <input type="hidden" name="chauffeur_id" value="{{ $chauffeurId }}">
-
                                     <div class="mb-3">
                                         <label class="form-label small fw-semibold">Véhicule / Ligne concernée</label>
                                         <select name="transport_id" class="form-select">
@@ -486,25 +518,19 @@
                                             @endforeach
                                         </select>
                                     </div>
-
                                     <div class="mb-3">
                                         <label class="form-label small fw-semibold">Objet</label>
-                                        <input type="text" name="objet" class="form-control" required placeholder="Ex: Panne, Retard, Incident...">
+                                        <input type="text" name="objet" class="form-control" required>
                                     </div>
-
                                     <div class="mb-3">
                                         <label class="form-label small fw-semibold">Description</label>
                                         <textarea name="description" rows="3" class="form-control" required></textarea>
                                     </div>
-
                                     <div class="mb-3">
                                         <label class="form-label small fw-semibold">Joindre une image (optionnel)</label>
                                         <input type="file" name="image" accept="image/*" class="form-control">
                                     </div>
-
-                                    <button type="submit" class="btn btn-bw-dark w-100 fw-semibold rounded-3">
-                                        Envoyer la réclamation
-                                    </button>
+                                    <button type="submit" class="btn btn-bw-dark w-100 fw-semibold rounded-3">Envoyer la réclamation</button>
                                 </form>
                             </div>
                         </div>
@@ -549,6 +575,51 @@
                         </div>
                     </div>
                 </section>
+
+                <!-- 5. CHAT AVEC RESPONSABLES TRANSPORT -->
+                <section id="section-chat" class="chauffeur-section">
+                    <div class="row g-4">
+                        <div class="col-lg-4">
+                            <div class="card-bw p-4 h-100">
+                                <h2 class="h6 fw-bold mb-3">Responsables Transport</h2>
+                                <div class="d-grid gap-2">
+                                    @forelse($responsablesList as $idx => $resp)
+                                        @php $respNom = $resp->name ?? $resp->nom ?? ('Responsable #' . $resp->id); @endphp
+                                        <button type="button"
+                                                class="btn {{ $idx === 0 ? 'btn-bw-dark' : 'btn-bw-outline' }} text-start rounded-3 resp-contact-btn"
+                                                data-resp-id="{{ $resp->id }}"
+                                                data-resp-nom="{{ $respNom }}"
+                                                onclick="selectResponsableContact(this)">
+                                            <i class="fa-solid fa-user-tie me-2"></i> {{ $respNom }}
+                                        </button>
+                                    @empty
+                                        <p class="text-muted small mb-0">Aucun responsable trouvé.</p>
+                                    @endforelse
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-8">
+                            <div class="card-bw p-4">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h2 class="h6 fw-bold mb-0" id="chChatHeader">
+                                        {{ $nomChauffeurActuel }} — Responsable
+                                    </h2>
+                                </div>
+                                <div id="chChatMessages" class="chat-box mb-3"></div>
+                                <form method="POST" action="{{ route('chauffeur.messages.store') }}">
+                                    @csrf
+                                    <input type="hidden" name="chauffeur_id" value="{{ $chauffeurId }}">
+                                    <input type="hidden" name="destinataire_id" id="chDestinataireId" value="{{ $responsablesList->first()->id ?? 1 }}">
+                                    <div class="d-flex gap-2">
+                                        <input type="text" name="contenu" class="form-control" required placeholder="Écrire au responsable de transport...">
+                                        <button type="submit" class="btn btn-bw-dark rounded-3 px-4">Envoyer</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </section>
             </main>
         </div>
     </div>
@@ -558,6 +629,11 @@
 
     <script>
         const chauffeurTransports = @json($trajetsFormates);
+        const chauffeurMessages = @json($messages ?? []);
+        const currentChauffeurId = @json($chauffeurId);
+        const currentChauffeurName = @json($nomChauffeurActuel);
+        let selectedRespId = @json($responsablesList->first()->id ?? 1);
+
         let mapInstance = null;
         let mapLayer = null;
         let simInterval = null;
@@ -580,7 +656,8 @@
                 heures: '<i class="fa-solid fa-clock me-2"></i> Heures & Salaire',
                 bus: '<i class="fa-solid fa-bus me-2"></i> Mon Bus & Trajet',
                 planning: '<i class="fa-solid fa-calendar-days me-2"></i> Planning',
-                reclamations: '<i class="fa-solid fa-triangle-exclamation me-2"></i> Réclamations'
+                reclamations: '<i class="fa-solid fa-triangle-exclamation me-2"></i> Réclamations',
+                chat: '<i class="fa-solid fa-comments me-2"></i> Chat Responsable'
             };
             document.getElementById('headerTitle').innerHTML = titles[name] || 'Profil Chauffeur';
             document.getElementById('chauffeurSidebar').classList.remove('open');
@@ -588,7 +665,42 @@
             if (name === 'bus') {
                 initOrRefreshMap();
                 updateBusDetails();
+            } else if (name === 'chat') {
+                renderChauffeurChat();
             }
+        }
+
+        function selectResponsableContact(btn) {
+            document.querySelectorAll('.resp-contact-btn').forEach(b => {
+                b.classList.remove('btn-bw-dark');
+                b.classList.add('btn-bw-outline');
+            });
+            btn.classList.remove('btn-bw-outline');
+            btn.classList.add('btn-bw-dark');
+
+            selectedRespId = btn.getAttribute('data-resp-id');
+            document.getElementById('chDestinataireId').value = selectedRespId;
+            document.getElementById('chChatHeader').textContent = `${currentChauffeurName} ↔ ${btn.getAttribute('data-resp-nom')}`;
+            renderChauffeurChat();
+        }
+
+        function renderChauffeurChat() {
+            const box = document.getElementById('chChatMessages');
+            if (!box) return;
+            const list = chauffeurMessages.filter(m =>
+                (m.expediteur_type === 'chauffeur' && String(m.expediteur_id) === String(currentChauffeurId) && String(m.destinataire_id) === String(selectedRespId)) ||
+                (m.expediteur_type === 'responsable' && String(m.expediteur_id) === String(selectedRespId) && String(m.destinataire_id) === String(currentChauffeurId))
+            );
+            if (list.length === 0) {
+                box.innerHTML = '<p class="text-muted small mb-0">Aucun message échangé.</p>';
+                return;
+            }
+            box.innerHTML = list.map(m => {
+                const mine = m.expediteur_type === 'chauffeur';
+                const author = mine ? currentChauffeurName : 'Responsable';
+                return `<div class="msg-bubble ${mine ? 'msg-sent' : 'msg-received'}"><small class="d-block opacity-75">${author}</small>${m.contenu}</div>`;
+            }).join('');
+            box.scrollTop = box.scrollHeight;
         }
 
         function initOrRefreshMap() {
@@ -604,21 +716,14 @@
         }
 
         function stopBusSimulation() {
-            if (simInterval) {
-                clearInterval(simInterval);
-                simInterval = null;
-            }
-            if (simMarker && mapLayer) {
-                mapLayer.removeLayer(simMarker);
-                simMarker = null;
-            }
+            if (simInterval) { clearInterval(simInterval); simInterval = null; }
+            if (simMarker && mapLayer) { mapLayer.removeLayer(simMarker); simMarker = null; }
         }
 
         function updateBusDetails() {
             stopBusSimulation();
             const selectEl = document.getElementById('selectBusChauffeur');
             if (!selectEl || chauffeurTransports.length === 0) return;
-
             const bus = chauffeurTransports[parseInt(selectEl.value || '0', 10)] || chauffeurTransports[0];
             document.getElementById('busLigneTitle').textContent = bus.ligne;
             document.getElementById('busCodeType').textContent = `Type : ${bus.type} • Matricule : ${bus.code}`;
@@ -665,6 +770,8 @@
                 simMarker.setLatLng(bus.trajet[i]);
             }, 800);
         }
+
+        renderChauffeurChat();
     </script>
 </body>
 </html>
